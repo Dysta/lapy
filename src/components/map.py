@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import List, Union
+
+from .direction import Direction
+from .operator import Operator
+
+Case = Union[int, Operator]
+
+
+@dataclass
+class Map:
+    level: int
+    size: int
+    goal_score: int
+    starting_score: int
+    position: int
+    grid: List[Case]
+
+    def get_operator(self, dir: Direction) -> Operator:
+        """
+        Returns the operator at the current position in the specified direction.
+
+        :param dir: The direction to check for the operator.
+        :return: The operator at the current position in the specified direction.
+        """
+        raise NotImplementedError()
+
+    def game_over(self) -> bool:
+        """
+        Checks if the game is over, which occurs when the actual score matches the goal score.
+
+        :return: True if the game is over, False otherwise.
+        """
+        raise NotImplementedError()
+
+    def apply_operator(self, dir: Direction) -> bool:
+        """
+        Applies the operator in the specified direction to the current score. When a operator is applied, the new operator is the inverse of the previous one. For example, if the operator is PLUS, the next operator will be MINUS.
+
+        :param dir: The direction in which to apply the operator.
+        :return: True if the operator was successfully applied, False otherwise.
+        """
+        raise NotImplementedError()
+
+    @classmethod
+    def from_file(cls, file_path: str) -> Map:
+        """
+        Loads a LabyMap from a file containing information on successive lines.
+
+        The file should contain:
+        1. The level name.
+        2. The size of the map.
+        3. The content of the cells of the map from top-left to bottom-right,
+        as a list of integers separated by spaces.
+        4. The content of the cells of the map from top-left to bottom-right,
+        as a list of characters.
+        5. The start position, given as an index in the content list (not coordinates).
+        6. The goal score.
+
+        Note: The starting position also defines the starting score.
+
+        :param filename: Path to the file to read information from.
+        :return: A LabyMap instance, or raise ValueError if the file format is incorrect.
+        :raises ValueError: If the file does not contain the expected number of lines or if the content is invalid.
+        :raises FileNotFoundError: If the file does not exist.
+        """
+        raise NotImplementedError()
+
+    @property
+    def actual_score(self) -> int:
+        """
+        Returns the actual score based on the current position in the grid.
+        The score is determined by the value at the current position in the grid.
+        """
+        raise NotImplementedError()
+
+    def __str__(self) -> str:
+        head = f"Level {self.level} : {self.starting_score} -> {self.goal_score} : {self.actual_score}\n"
+        lines = []
+        even_line = True
+
+        for row in range(self.size):
+            line = []
+            for col in range(self.size):
+                i = row * self.size + col
+                cell = self.grid[i]
+
+                if even_line:
+                    if i % 2 == 0:
+                        width = 1 if cell > 9 else 2  # type: ignore
+                        text = f"\033[1m\033[4m{cell}\033[0m{'':<{width}}" if i == self.position else f"{cell:<3}"
+                    else:
+                        text = f"{cell:<3}"  # type: ignore
+                else:
+                    text = f"{cell:<3}"  # type: ignore
+
+                line.append(text)
+
+            lines.append("".join(line))
+            even_line = not even_line
+
+        return head + "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return (f"Map(level={self.level}, size={self.size}, "
+                f"goal_score={self.goal_score}, starting_score={self.starting_score}, "
+                f"position={self.position}, grid={self.grid})")
