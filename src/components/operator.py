@@ -32,7 +32,7 @@ class Operator(StrEnum):
             Operator.PLUS: lambda x, y: x + y,
             Operator.MINUS: lambda x, y: x - y,
             Operator.MULTIPLY: lambda x, y: x * y,
-            Operator.DIVIDE: lambda x, y: x // y if y != 0 else 1,  # Avoid division by zero
+            Operator.DIVIDE: lambda x, y: x // y if y != 0 else 1,  # ? Avoid division by zero
         }
         return actions.get(self, lambda x, y: x)(x, y)
 

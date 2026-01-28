@@ -57,6 +57,15 @@ class TestMap(unittest.TestCase):
         self.assertTrue(m.apply_operator(Direction.RIGHT))
         self.assertEqual(m.actual_score, 15)  # ? 3 * 5 = 15
 
+    def test_apply_operator_down(self) -> None:
+        m = Map.from_file("data/maps/map01")
+
+        old_operator = m.get_operator(Direction.DOWN)
+        self.assertEqual(old_operator, Operator.MULTIPLY)
+
+        self.assertTrue(m.apply_operator(Direction.DOWN))
+        self.assertEqual(m.actual_score, 21)  # ? 3 * 7 = 15
+
     def test_apply_operator_reverse(self) -> None:
         m = Map.from_file("data/maps/map01")
 

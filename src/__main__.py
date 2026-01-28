@@ -7,9 +7,17 @@ from src.solvers import BFSSolver
 def main() -> None:
     m = Map.from_file("data/maps/map01")
     print(m)
+    print("===========")
 
-    path = BFSSolver.solve(m)
-    print("Path to goal:", path)
+    print(m.get_operator(Direction.RIGHT))
+
+    # path = BFSSolver(m).solve()
+    # print(path)
+
+    # for d in path:
+    #     print(m)
+    #     m.apply_operator(d)
+    # print(m)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import IntEnum
 from typing import List, Union
 
 from .direction import Direction
@@ -18,14 +19,13 @@ class Map:
     position: int
     grid: List[Case]
 
-    def get_operator(self, dir: Direction) -> Operator:
-        """
-        Returns the operator at the current position in the specified direction.
-
-        :param dir: The direction to check for the operator.
-        :return: The operator at the current position in the specified direction.
-        """
-        raise NotImplementedError()
+    class MapFileLine(IntEnum):
+        LEVEL = 0
+        SIZE = 1
+        INT_CONTENT = 2
+        OPS_CONTENT = 3
+        POSITION = 4
+        GOAL_SCORE = 5
 
     def game_over(self) -> bool:
         """
@@ -33,7 +33,21 @@ class Map:
 
         :return: True if the game is over, False otherwise.
         """
-        raise NotImplementedError()
+        return self.actual_score == self.goal_score
+
+    def get_operator(self, dir: Direction) -> Operator:
+        """
+        Returns the operator at the current position in the specified direction.
+
+        :param dir: The direction to check for the operator.
+        :return: The operator at the current position in the specified direction.
+        """
+        is_inside = dir.is_inside(self.position, self.size)
+        if not is_inside:
+            return Operator.UNDEFINED
+
+        next_operator = dir.next_operator(self.position, self.size)
+        return self.grid[next_operator]
 
     def apply_operator(self, dir: Direction) -> bool:
         """
@@ -42,7 +56,40 @@ class Map:
         :param dir: The direction in which to apply the operator.
         :return: True if the operator was successfully applied, False otherwise.
         """
-        raise NotImplementedError()
+        operator = self.get_operator(dir)
+        if operator == Operator.UNDEFINED:
+            return False
+
+        next_position = dir.next_position(self.position, self.size)
+        next_operator = dir.next_operator(self.position, self.size)
+
+        if operator == Operator.DIVIDE and self.actual_score % self.grid[next_position] != 0:
+            return False
+
+        old_value = self.grid[next_position]
+        self.grid[next_operator] = self.grid[next_operator].invert()
+        self.grid[next_position] = operator.apply(
+            self.actual_score, self.grid[next_position]
+        )
+        self.grid[self.position] = old_value
+
+        self.position = next_position
+        return True
+
+    def copy(self) -> Map:
+        """
+        Creates a copy of the current Map instance.
+
+        :return: A new Map instance with the same attributes.
+        """
+        return Map(
+            level=self.level,
+            size=self.size,
+            goal_score=self.goal_score,
+            starting_score=self.starting_score,
+            position=self.position,
+            grid=self.grid.copy()
+        )
 
     @classmethod
     def from_file(cls, file_path: str) -> Map:
@@ -66,7 +113,45 @@ class Map:
         :raises ValueError: If the file does not contain the expected number of lines or if the content is invalid.
         :raises FileNotFoundError: If the file does not exist.
         """
-        raise NotImplementedError()
+        with open(file_path, "r") as file:
+            lines = file.readlines()
+
+        if len(lines) != 6:
+            raise ValueError("File must contain 6 lines of data.")
+
+        level = int(lines[Map.MapFileLine.LEVEL].strip())
+        size = int(lines[Map.MapFileLine.SIZE].strip())
+        if size % 2 == 0:
+            raise ValueError("Size must be an odd number.")
+
+        grid_numbers = iter(lines[Map.MapFileLine.INT_CONTENT].strip().split())
+        grid_operators = iter(lines[Map.MapFileLine.OPS_CONTENT].strip())
+
+        position = int(lines[Map.MapFileLine.POSITION].strip())
+        goal_score = int(lines[Map.MapFileLine.GOAL_SCORE].strip())
+
+        grid: List[Case] = [Operator.UNDEFINED] * (size * size)
+        idx = 0
+        while idx < size * size:
+            if idx != 0 and idx % size - 1 == 0:
+                idx += size - 1
+            grid[idx] = int(next(grid_numbers, 0))
+            idx += 2
+
+        for i in range(1, size * size, 2):
+            grid[i] = Operator(next(grid_operators))
+
+        nb_int_per_row = (size + 1) // 2
+        int_row = (position - 1) // nb_int_per_row
+        int_col = (position - 1) % nb_int_per_row
+        starting_index = int_row * 2 * size + int_col * 2
+
+        return cls(level=level,
+                   size=size,
+                   goal_score=goal_score,
+                   starting_score=int(grid[starting_index]),
+                   position=starting_index,
+                   grid=grid)
 
     @property
     def actual_score(self) -> int:
@@ -74,7 +159,7 @@ class Map:
         Returns the actual score based on the current position in the grid.
         The score is determined by the value at the current position in the grid.
         """
-        raise NotImplementedError()
+        return int(self.grid[self.position])
 
     def __str__(self) -> str:
         head = f"Level {self.level} : {self.starting_score} -> {self.goal_score} : {self.actual_score}\n"

@@ -1,5 +1,5 @@
-from .base_solver import BaseSolver
+from .bfs_solver import BFSSolver
 
 __all__ = [
-    "BaseSolver",
+    "BFSSolver"
 ]
