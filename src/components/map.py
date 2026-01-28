@@ -2,15 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import List, Union
+from typing import List, TypeAlias, Union
 
 from .direction import Direction
 from .operator import Operator
 
-Case = Union[int, Operator]
+Case: TypeAlias = Union[int, Operator]
 
 
-@dataclass
+@dataclass(eq=False, order=False, init=False)
 class Map:
     level: int
     size: int
@@ -19,13 +19,29 @@ class Map:
     position: int
     grid: List[Case]
 
-    class MapFileLine(IntEnum):
+    class MapLineConstants(IntEnum):
         LEVEL = 0
         SIZE = 1
         INT_CONTENT = 2
         OPS_CONTENT = 3
-        POSITION = 4
+        START_POS = 4
         GOAL_SCORE = 5
+
+    def __init__(
+        self,
+        level: int,
+        size: int,
+        goal_score: int,
+        position: int,
+        grid: List[Case],
+    ):
+        self.level = level
+        self.size = size
+        self.goal_score = goal_score
+        self.position = position
+        self.grid = grid
+
+        self.starting_score = int(self.grid[self.position])
 
     def game_over(self) -> bool:
         """
@@ -42,8 +58,8 @@ class Map:
         :param dir: The direction to check for the operator.
         :return: The operator at the current position in the specified direction.
         """
-        is_inside = dir.is_inside(self.position, self.size)
-        if not is_inside:
+        inside = dir.is_inside(self.position, self.size)
+        if not inside:
             return Operator.UNDEFINED
 
         next_operator = dir.next_operator(self.position, self.size)
@@ -68,9 +84,7 @@ class Map:
 
         old_value = self.grid[next_position]
         self.grid[next_operator] = self.grid[next_operator].invert()
-        self.grid[next_position] = operator.apply(
-            self.actual_score, self.grid[next_position]
-        )
+        self.grid[next_position] = operator.apply(self.actual_score, self.grid[next_position])
         self.grid[self.position] = old_value
 
         self.position = next_position
@@ -86,9 +100,8 @@ class Map:
             level=self.level,
             size=self.size,
             goal_score=self.goal_score,
-            starting_score=self.starting_score,
             position=self.position,
-            grid=self.grid.copy()
+            grid=self.grid.copy(),
         )
 
     @classmethod
@@ -119,16 +132,16 @@ class Map:
         if len(lines) != 6:
             raise ValueError("File must contain 6 lines of data.")
 
-        level = int(lines[Map.MapFileLine.LEVEL].strip())
-        size = int(lines[Map.MapFileLine.SIZE].strip())
+        level = int(lines[Map.MapLineConstants.LEVEL].strip())
+        size = int(lines[Map.MapLineConstants.SIZE].strip())
         if size % 2 == 0:
             raise ValueError("Size must be an odd number.")
 
-        grid_numbers = iter(lines[Map.MapFileLine.INT_CONTENT].strip().split())
-        grid_operators = iter(lines[Map.MapFileLine.OPS_CONTENT].strip())
+        grid_numbers = iter(lines[Map.MapLineConstants.INT_CONTENT].strip().split())
+        grid_operators = iter(lines[Map.MapLineConstants.OPS_CONTENT].strip())
 
-        position = int(lines[Map.MapFileLine.POSITION].strip())
-        goal_score = int(lines[Map.MapFileLine.GOAL_SCORE].strip())
+        position = int(lines[Map.MapLineConstants.START_POS].strip())
+        goal_score = int(lines[Map.MapLineConstants.GOAL_SCORE].strip())
 
         grid: List[Case] = [Operator.UNDEFINED] * (size * size)
         idx = 0
@@ -146,12 +159,13 @@ class Map:
         int_col = (position - 1) % nb_int_per_row
         starting_index = int_row * 2 * size + int_col * 2
 
-        return cls(level=level,
-                   size=size,
-                   goal_score=goal_score,
-                   starting_score=int(grid[starting_index]),
-                   position=starting_index,
-                   grid=grid)
+        return cls(
+            level=level,
+            size=size,
+            goal_score=goal_score,
+            position=starting_index,
+            grid=grid,
+        )
 
     @property
     def actual_score(self) -> int:
@@ -162,7 +176,6 @@ class Map:
         return int(self.grid[self.position])
 
     def __str__(self) -> str:
-        head = f"Level {self.level} : {self.starting_score} -> {self.goal_score} : {self.actual_score}\n"
         lines = []
         even_line = True
 
@@ -175,7 +188,7 @@ class Map:
                 if even_line:
                     if i % 2 == 0:
                         width = 1 if cell > 9 else 2  # type: ignore
-                        text = f"\033[1m\033[4m{cell}\033[0m{'':<{width}}" if i == self.position else f"{cell:<3}"
+                        text = f"\033[7m{cell}\033[0m{'':<{width}}" if i == self.position else f"{cell:<3}"
                     else:
                         text = f"{cell:<3}"  # type: ignore
                 else:
@@ -186,9 +199,12 @@ class Map:
             lines.append("".join(line))
             even_line = not even_line
 
+        head = f"Level {self.level} : {self.starting_score} -> {self.goal_score} : {self.actual_score}\n"
         return head + "\n".join(lines)
 
     def __repr__(self) -> str:
-        return (f"Map(level={self.level}, size={self.size}, "
-                f"goal_score={self.goal_score}, starting_score={self.starting_score}, "
-                f"position={self.position}, grid={self.grid})")
+        return (
+            f"Map(level={self.level}, size={self.size}, "
+            f"goal_score={self.goal_score}, starting_score={self.starting_score}, "
+            f"position={self.position}, grid={self.grid})"
+        )
