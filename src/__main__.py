@@ -14,8 +14,11 @@ def main() -> None:
     print(path)
 
     print("===============")
+    print("checking solution")
     if not Validator(m).validate_solution(path):
         print(f"Incorect solution: {path}")
+    else:
+        print("correct solution! :)")
 
 
 if __name__ == "__main__":

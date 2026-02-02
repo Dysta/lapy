@@ -23,6 +23,9 @@ class Validator:
         :return: True if the solution leads to the goal score, False otherwise.
         :rtype: bool
         """
+        if not solution:
+            return False
+
         for direction in solution:
             if not self.map.apply_operator(direction):
                 return False

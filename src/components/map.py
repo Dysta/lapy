@@ -79,12 +79,13 @@ class Map:
         next_position = dir.next_position(self.position, self.size)
         next_operator = dir.next_operator(self.position, self.size)
 
-        if operator == Operator.DIVIDE and self.actual_score % self.grid[next_position] != 0:
+        if operator == Operator.DIVIDE and self.actual_score % int(self.grid[next_position]) != 0:
             return False
 
         old_value = self.grid[next_position]
         self.grid[next_operator] = self.grid[next_operator].invert()
-        self.grid[next_position] = operator.apply(self.actual_score, self.grid[next_position])
+        self.grid[next_position] = operator.apply(
+            self.actual_score, self.grid[next_position])
         self.grid[self.position] = old_value
 
         self.position = next_position
@@ -137,7 +138,8 @@ class Map:
         if size % 2 == 0:
             raise ValueError("Size must be an odd number.")
 
-        grid_numbers = iter(lines[Map.MapLineConstants.INT_CONTENT].strip().split())
+        grid_numbers = iter(
+            lines[Map.MapLineConstants.INT_CONTENT].strip().split())
         grid_operators = iter(lines[Map.MapLineConstants.OPS_CONTENT].strip())
 
         position = int(lines[Map.MapLineConstants.START_POS].strip())

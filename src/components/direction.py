@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum, auto
+from typing import List
 
 
 class Direction(Enum):
@@ -70,6 +71,44 @@ class Direction(Enum):
         # fmt: on
 
         return is_inside
+
+    def invert(self) -> Direction:
+        """return the opposite direction
+
+        :return: The opposite direction, left <-> right, up <-> down
+        :rtype: Direction
+        """
+        d_map = {
+            Direction.UP: Direction.DOWN,
+            Direction.DOWN: Direction.UP,
+            Direction.LEFT: Direction.RIGHT,
+            Direction.RIGHT: Direction.LEFT,
+        }
+
+        return d_map.get(self, Direction.UNDEFINED)
+
+    @classmethod
+    def clean_path(cls, path: List[Direction]) -> List[Direction]:
+        """Clean the current path by removing all the opposite move like Direction.LEFT following by Direction.RIGHT and Direction.LEFT
+
+        :param path: The solution path
+        :type path: List[Direction]
+        :return: A solution path without parasite movements
+        :rtype: List[Direction]
+        """
+
+        def _clean(sl: List[Direction]) -> List[Direction]:
+            if len(sl) != 3:
+                return sl
+
+            a, b, c = sl[0], sl[1], sl[2]
+            if a == c and a.invert() == b:
+                return [a]
+            return sl
+
+        cleaned = [d for i in range(0, len(path) - 2, 3) for d in _clean(path[i : i + 3])]
+        reste = len(path) - len(path) % 3
+        return cleaned + path[reste:]
 
     def __str__(self) -> str:
         return self.name
